@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#101827">
+<title>User Panel - Telegram Mini App</title>
+
+<!-- Telegram WebApp -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+<!-- Firebase Compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<!-- Monetag Rewarded Interstitial SDK (सही स्क्रिप्ट) -->
+<script src='//libtl.com/sdk.js' data-zone='12581717' data-sdk='show_12581717'></script>
+
+<style>
+:root {
+  --bg:#101827;
+  --panel:#192438;
+  --panel2:#202e45;
+  --primary:#6c7cff;
+  --secondary:#35d6a0;
+  --text:#f4f7ff;
+  --muted:#9baac1;
+  --danger:#ff6577;
+  --border:rgba(255,255,255,.08);
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:Arial,sans-serif;
+  min-height:100vh;
+  padding-bottom:90px;
+}
+button,input {font:inherit}
+button {cursor:pointer;border:0}
+.header {
+  padding:22px 17px;
+  background:linear-gradient(135deg,#293b70,#192438);
+  border-radius:0 0 25px 25px;
+}
+.user-header {display:flex;align-items:center;gap:13px}
+.avatar {
+  width:54px;height:54px;border-radius:50%;
+  object-fit:cover;background:#354665;
+  border:2px solid #8291ff;
+}
+.user-name {font-size:18px;font-weight:bold}
+.user-id {font-size:12px;color:#c1cce0;margin-top:5px}
+.container {padding:17px;max-width:650px;margin:auto}
+.tab-section {display:none;animation:fade .2s}
+.tab-section.active {display:block}
+@keyframes fade {from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+.section-title {font-size:20px;font-weight:bold;margin-bottom:15px}
+.announcement {
+  background:linear-gradient(120deg,#493c83,#344c81);
+  padding:15px;border-radius:15px;margin-bottom:19px;
+  border:1px solid var(--border);
+}
+.announcement h3 {font-size:14px;margin-bottom:7px}
+.announcement p {font-size:13px;color:#e0e6ff;line-height:1.5}
+.stats {
+  display:grid;grid-template-columns:repeat(2,1fr);
+  gap:12px;margin-bottom:23px;
+}
+.stat {
+  background:var(--panel);border:1px solid var(--border);
+  padding:16px;border-radius:16px;min-width:0;
+}
+.stat-icon {font-size:23px;margin-bottom:10px}
+.stat-value {font-size:23px;font-weight:bold;overflow-wrap:anywhere}
+.stat-label {font-size:12px;color:var(--muted);margin-top:6px}
+.card {
+  background:var(--panel);border:1px solid var(--border);
+  padding:15px;border-radius:15px;margin-bottom:12px;
+}
+.task-name {font-size:15px;font-weight:bold;margin-bottom:7px}
+.task-type {font-size:12px;color:var(--muted);margin-bottom:12px}
+.reward {color:var(--secondary);font-weight:bold;font-size:14px}
+.task-actions {display:flex;gap:9px;margin-top:14px}
+.btn {
+  padding:11px 14px;border-radius:10px;
+  font-size:13px;font-weight:bold;flex:1;
+}
+.btn-primary {background:var(--primary);color:white}
+.btn-secondary {background:#2d405c;color:white}
+.btn-green {background:var(--secondary);color:#10271f}
+.btn:disabled {opacity:.5;cursor:not-allowed}
+.input {
+  width:100%;padding:14px;background:var(--panel2);
+  border:1px solid var(--border);border-radius:11px;
+  color:white;margin:8px 0 15px;outline:none;
+}
+.input:focus {border-color:var(--primary)}
+.input::placeholder {color:#8999b1}
+.field-label {font-size:13px;color:var(--muted)}
+.ref-box {
+  background:var(--panel);padding:16px;border-radius:15px;
+  margin-top:20px;border:1px solid var(--border);
+}
+.ref-link {
+  font-size:12px;overflow-wrap:anywhere;
+  color:#b9c4ff;margin:12px 0;
+}
+.profile-top {text-align:center;padding:22px}
+.profile-photo {
+  width:90px;height:90px;border-radius:50%;
+  object-fit:cover;background:#354665;
+  margin-bottom:12px;border:3px solid var(--primary);
+}
+.profile-name {font-size:20px;font-weight:bold}
+.profile-id {font-size:12px;color:var(--muted);margin-top:7px}
+.profile-info {
+  display:flex;justify-content:space-between;
+  gap:10px;padding:14px 0;border-bottom:1px solid var(--border);
+  font-size:13px;
+}
+.profile-info span:last-child {color:var(--secondary);text-align:right;overflow-wrap:anywhere}
+.bottom-nav {
+  position:fixed;bottom:0;left:0;right:0;
+  background:#172338;border-top:1px solid var(--border);
+  display:grid;grid-template-columns:repeat(4,1fr);
+  padding:9px 4px calc(9px + env(safe-area-inset-bottom));
+  z-index:10;
+}
+.nav-btn {
+  background:transparent;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;
+  gap:5px;font-size:10px;padding:5px 2px;
+}
+.nav-btn .nav-icon {font-size:20px}
+.nav-btn.active {color:#9eacff}
+.toast {
+  position:fixed;top:20px;left:50%;
+  transform:translateX(-50%);
+  background:#263650;color:white;padding:13px 20px;
+  border-radius:12px;z-index:99;font-size:13px;
+  box-shadow:0 5px 25px #0006;
+  display:none;max-width:90%;text-align:center;
+}
+.toast.success {border-left:4px solid var(--secondary)}
+.toast.error {border-left:4px solid var(--danger)}
+.toast.info {border-left:4px solid var(--primary)}
+.loading {
+  background:linear-gradient(90deg,#202e45,#34425b,#202e45);
+  background-size:200% 100%;
+  animation:loading 1.3s infinite;
+  height:85px;border-radius:13px;margin-bottom:12px;
+}
+@keyframes loading {to{background-position:-200% 0}}
+.empty {color:var(--muted);text-align:center;padding:25px;font-size:13px}
+.watch-ad-card {
+  background:linear-gradient(135deg,#2b3f6b,#1c2a48);
+  border:1px solid rgba(108,124,255,.35);
+  padding:18px;border-radius:16px;margin-bottom:18px;
+  text-align:center;
+}
+.watch-ad-card h3 {font-size:16px;margin-bottom:6px;color:#fff}
+.watch-ad-card p {font-size:12px;color:#c6d0e6;margin-bottom:14px}
+.watch-ad-btn {
+  background:linear-gradient(135deg,#35d6a0,#1aa87a);
+  color:#06241b;font-weight:800;padding:14px 20px;
+  border-radius:12px;font-size:15px;width:100%;
+  box-shadow:0 8px 20px rgba(53,214,160,.25);
+}
+.watch-ad-btn:disabled {opacity:.55;cursor:not-allowed}
+@media(min-width:600px) {
+  .stats {grid-template-columns:repeat(4,1fr)}
+  .container {padding:25px}
+}
+</style>
+</head>
+
+<body>
+
+<div id="toast" class="toast"></div>
+
+<header class="header">
+  <div class="user-header">
+    <img id="headerPhoto" class="avatar"
+      src="https://placehold.co/100x100?text=User" alt="Profile">
+    <div>
+      <div class="user-name" id="headerName">Loading user...</div>
+      <div class="user-id" id="headerId">Telegram ID: Loading...</div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+
+<!-- TAB 1: USER DASHBOARD -->
+<section id="dashboardTab" class="tab-section active">
+
+  <div class="section-title">👋 User Dashboard</div>
+
+  <div class="announcement">
+    <h3 id="announcementTitle">📢 Announcements</h3>
+    <p id="announcementBody">Loading announcement...</p>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-icon">💰</div>
+      <div class="stat-value" id="coinsValue">--</div>
+      <div class="stat-label">Total Rs / Coins</div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">👥</div>
+      <div class="stat-value" id="referralsValue">--</div>
+      <div class="stat-label">Total Referrals</div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">🏦</div>
+      <div class="stat-value" id="withdrawalsValue">--</div>
+      <div class="stat-label">Total Withdrawals</div>
+    </div>
+    <div class="stat">
+      <div class="stat-icon">✅</div>
+      <div class="stat-value" id="tasksValue">--</div>
+      <div class="stat-label">Tasks Completed</div>
+    </div>
+  </div>
+
+  <!-- WATCH AD & EARN -->
+  <div class="watch-ad-card">
+    <h3>🎬 Watch Ad & Earn ₹0.50</h3>
+    <p>Watch a short ad and get ₹0.50 instantly in your wallet!</p>
+    <button id="watchAdBtn" class="watch-ad-btn" onclick="watchAdAndEarn()">
+      ▶ Watch Ad & Earn ₹0.50
+    </button>
+  </div>
+
+  <div class="section-title">⚡ Quick Tasks</div>
+  <div id="quickTasks">
+    <div class="loading"></div>
+    <div class="loading"></div>
+  </div>
+
+  <div class="ref-box">
+    <div class="section-title" style="font-size:16px">🔗 Your Referral Link</div>
+    <div id="dashboardRefLink" class="ref-link">Loading...</div>
+    <button class="btn btn-primary" onclick="copyReferral()">
+      📋 Copy Referral Link
+    </button>
+    <p style="font-size:11px;color:var(--muted);margin-top:10px">
+      Get ₹4 bonus for every friend who joins using your link!
+    </p>
+  </div>
+</section>
+
+
+<!-- TAB 2: TASK SECTION -->
+<section id="tasksTab" class="tab-section">
+  <div class="section-title">🎯 All Tasks</div>
+
+  <input class="input" id="taskSearch"
+    placeholder="🔍 Search tasks by name or type..."
+    oninput="renderAllTasks()">
+
+  <div id="allTasks">
+    <div class="loading"></div>
+    <div class="loading"></div>
+  </div>
+</section>
+
+
+<!-- TAB 3: WITHDRAWAL SECTION -->
+<section id="withdrawalTab" class="tab-section">
+  <div class="section-title">💸 Withdraw Coins</div>
+
+  <div class="card">
+    <label class="field-label" for="upiInput">UPI ID</label>
+    <input id="upiInput" class="input"
+      placeholder="example@upi" autocomplete="off">
+
+    <label class="field-label" for="amountInput">Withdrawal Amount (₹)</label>
+    <input id="amountInput" class="input"
+      type="number" min="30" step="1" placeholder="Minimum ₹30">
+
+    <button id="withdrawBtn" class="btn btn-green"
+      style="width:100%" onclick="submitWithdrawal()">
+      Request Withdrawal
+    </button>
+    <p style="font-size:11px;color:var(--muted);margin-top:12px">
+      Minimum withdrawal: ₹30. Your request will be submitted for admin approval.
+    </p>
+  </div>
+
+  <div class="section-title" style="font-size:17px;margin-top:24px">
+    📋 Recent Withdrawals
+  </div>
+  <div id="withdrawalList">
+    <div class="loading"></div>
+  </div>
+</section>
+
+
+<!-- TAB 4: PROFILE SECTION -->
+<section id="profileTab" class="tab-section">
+  <div class="section-title">👤 My Profile</div>
+
+  <div class="card">
+    <div class="profile-top">
+      <img id="profilePhoto" class="profile-photo"
+        src="https://placehold.co/100x100?text=User" alt="Profile">
+      <div id="profileName" class="profile-name">Loading...</div>
+      <div id="profileId" class="profile-id">Telegram ID: --</div>
+    </div>
+
+    <div class="profile-info">
+      <span>Referred By</span>
+      <span id="profileReferredBy">--</span>
+    </div>
+    <div class="profile-info">
+      <span>Total Referrals</span>
+      <span id="profileReferrals">--</span>
+    </div>
+    <div class="profile-info">
+      <span>Total Withdrawals</span>
+      <span id="profileWithdrawals">--</span>
+    </div>
+    <div class="profile-info">
+      <span>Total Coins</span>
+      <span id="profileCoins">--</span>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;margin-top:17px"
+      onclick="refreshProfile()">🔄 Refresh Profile</button>
+
+    <button class="btn btn-secondary" style="width:100%;margin-top:10px"
+      onclick="copyReferral()">📋 Copy My Referral Link</button>
+  </div>
+</section>
+
+</main>
+
+<!-- SEPARATE FOUR-TAB NAVIGATION -->
+<nav class="bottom-nav">
+  <button class="nav-btn active" onclick="switchTabs('dashboardTab',this)">
+    <span class="nav-icon">🏠</span>
+    <span>Dashboard</span>
+  </button>
+  <button class="nav-btn" onclick="switchTabs('tasksTab',this)">
+    <span class="nav-icon">🎯</span>
+    <span>Tasks</span>
+  </button>
+  <button class="nav-btn" onclick="switchTabs('withdrawalTab',this)">
+    <span class="nav-icon">💸</span>
+    <span>Withdraw</span>
+  </button>
+  <button class="nav-btn" onclick="switchTabs('profileTab',this)">
+    <span class="nav-icon">👤</span>
+    <span>Profile</span>
+  </button>
+</nav>
+
+
+<script>
+"use strict";
+
+/* ==================================================
+   1. CONFIGURATION
+================================================== */
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBxqGsZA7VgNx9igbshsczugBvOKRQJA5U",
+  authDomain: "my-earn-app-3586b.firebaseapp.com",
+  projectId: "my-earn-app-3586b",
+  storageBucket: "my-earn-app-3586b.firebasestorage.app",
+  messagingSenderId: "238051047049",
+  appId: "1:238051047049:web:1d84aa3920d326010bf858"
+};
+
+// 🔴 अपना बॉट यूज़रनेम (बिना @ के)
+const BOT_USERNAME = "Mayearinghubbot";
+
+// 🔴 Render बैकएंड URL (Channel verification के लिए)
+const RENDER_BACKEND_URL = "https://telegram-check-backend.onrender.com";
+
+// Monetag Zone ID
+const MONETAG_ZONE = "12581717";
+
+// 1 coin = 1 rupee
+const COINS_PER_RUPEE = 1;
+
+// Minimum withdrawal amount
+const MIN_WITHDRAWAL = 30;
+
+// Referral bonus coins (₹4)
+const REFERRAL_BONUS_COINS = 4;
+
+// Watch Ad reward (₹0.50 = 0.5 coins)
+const WATCH_AD_REWARD = 0.5;
+
+
+/* ==================================================
+   2. GLOBAL VARIABLES
+================================================== */
+
+let tg = null;
+let db = null;
+let telegramUser = null;
+let currentUserId = null;
+let currentUserData = null;
+
+let tasksData = [];
+let claimedTasks = new Set();
+
+let unsubscribers = [];
+let isClaiming = new Set();
+let isInitialized = false;
+let isWatchingAd = false;
+
+
+/* ==================================================
+   3. HELPER FUNCTIONS
+================================================== */
+
+function toast(message,type="info") {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.className = "toast " + type;
+  el.style.display = "block";
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(()=>{
+    el.style.display = "none";
+  },3000);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  })[char]);
+}
+
+function escapeAttr(value) {
+  return encodeURIComponent(String(value ?? ""));
+}
+
+function formatDate(timestamp) {
+  if (!timestamp) return "Recently";
+  const date = timestamp.toDate
+    ? timestamp.toDate()
+    : new Date(timestamp);
+  return date.toLocaleDateString();
+}
+
+// ✅ सुधार: startapp इस्तेमाल करें ताकि Mini App में start_param मिले
+function referralURL() {
+  return `https://t.me/${BOT_USERNAME}?startapp=${encodeURIComponent(currentUserId)}`;
+}
+
+async function copyReferral() {
+  if (!currentUserId) return toast("User not loaded","error");
+  const link = referralURL();
+
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(link);
+    } else {
+      const input = document.createElement("textarea");
+      input.value = link;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand("copy");
+      input.remove();
+    }
+    toast("Referral link copied!","success");
+  } catch(e) {
+    toast("Could not copy referral link","error");
+  }
+}
+
+function stopListeners() {
+  unsubscribers.forEach(unsub => {
+    try { unsub(); } catch(e) {}
+  });
+  unsubscribers = [];
+}
+
+
+/* ==================================================
+   4. TELEGRAM INITIALIZATION
+================================================== */
+
+function initTelegram() {
+  tg = window.Telegram?.WebApp;
+
+  if (!tg) {
+    toast("Open this app inside Telegram","error");
+    return false;
+  }
+
+  tg.ready();
+  tg.expand();
+
+  telegramUser = tg.initDataUnsafe?.user;
+
+  if (!telegramUser || !telegramUser.id) {
+    toast("Telegram user information unavailable","error");
+    return false;
+  }
+
+  currentUserId = String(telegramUser.id);
+
+  document.getElementById("headerName").textContent =
+    telegramUser.first_name || "Telegram User";
+
+  document.getElementById("headerId").textContent =
+    "Telegram ID: " + currentUserId;
+
+  const photo = telegramUser.photo_url ||
+    "https://placehold.co/100x100?text=User";
+
+  document.getElementById("headerPhoto").src = photo;
+  document.getElementById("profilePhoto").src = photo;
+
+  return true;
+}
+
+
+/* ==================================================
+   5. FIREBASE INITIALIZATION
+================================================== */
+
+function initFirebase() {
+  try {
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    db = firebase.firestore();
+    return true;
+  } catch(error) {
+    console.error(error);
+    toast("Firebase initialization failed","error");
+    return false;
+  }
+}
+
+
+/* ==================================================
+   6. REFERRAL HANDLING + CREATE USER
+================================================== */
+
+// ✅ सुधार: query और start_param दोनों से रेफरल कोड पढ़ें
+function getReferralId() {
+  const params = new URLSearchParams(location.search);
+  const fromQuery = params.get("start") || params.get("startapp");
+  const fromInit = tg?.initDataUnsafe?.start_param;
+  return fromQuery || fromInit || null;
+}
+
+async function createOrFetchUser() {
+  if (!db || !currentUserId) return;
+
+  const userRef = db.collection("users").doc(currentUserId);
+
+  const referral = getReferralId();
+
+  const safeReferral =
+    referral && String(referral) !== currentUserId
+      ? String(referral)
+      : null;
+
+  await db.runTransaction(async transaction => {
+    const snapshot = await transaction.get(userRef);
+
+    if (!snapshot.exists) {
+      transaction.set(userRef, {
+        id: currentUserId,
+        name: telegramUser.first_name || "Telegram User",
+        photoURL: telegramUser.photo_url || "",
+        coins: 0,
+        reffer: 0,
+        refferBy: safeReferral,
+        tasksCompleted: 0,
+        totalWithdrawals: 0,
+        frontendOpened: true,
+        rewardGiven: false,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      if (safeReferral) {
+        const referrerRef = db.collection("users").doc(safeReferral);
+        const referrerSnap = await transaction.get(referrerRef);
+
+        if (referrerSnap.exists) {
+          transaction.update(referrerRef, {
+            reffer: firebase.firestore.FieldValue.increment(1),
+            coins: firebase.firestore.FieldValue.increment(REFERRAL_BONUS_COINS)
+          });
+        }
+      }
+    } else {
+      transaction.update(userRef, { frontendOpened: true });
+    }
+  });
+
+  listenToUser();
+}
+
+
+/* ==================================================
+   7. REALTIME USER LISTENER
+================================================== */
+
+function listenToUser() {
+  const unsub = db.collection("users")
+    .doc(currentUserId)
+    .onSnapshot(snapshot => {
+      if (!snapshot.exists) return;
+
+      currentUserData = snapshot.data();
+      renderDashboard();
+      renderProfile();
+
+    }, error => {
+      console.error(error);
+      toast("Unable to load user data","error");
+    });
+
+  unsubscribers.push(unsub);
+}
+
+
+/* ==================================================
+   8. DASHBOARD
+================================================== */
+
+function renderDashboard() {
+  if (!currentUserData) return;
+
+  document.getElementById("coinsValue").textContent =
+    Number(currentUserData.coins || 0);
+
+  document.getElementById("referralsValue").textContent =
+    Number(currentUserData.reffer || 0);
+
+  document.getElementById("withdrawalsValue").textContent =
+    Number(currentUserData.totalWithdrawals || 0);
+
+  document.getElementById("tasksValue").textContent =
+    Number(currentUserData.tasksCompleted || 0);
+
+  document.getElementById("dashboardRefLink").textContent =
+    referralURL();
+
+  renderQuickTasks();
+}
+
+
+/* ==================================================
+   9. WATCH AD & EARN — Monetag Rewarded Interstitial
+================================================== */
+
+function watchAdAndEarn() {
+  if (isWatchingAd) return;
+
+  if (!currentUserId || !db) {
+    return toast("User not loaded","error");
+  }
+
+  // ✅ सही फंक्शन चेक (SDK से आता है)
+  if (typeof window.show_12581717 !== "function") {
+    return toast("Ad service not loaded. Please refresh.","error");
+  }
+
+  isWatchingAd = true;
+  const btn = document.getElementById("watchAdBtn");
+  btn.disabled = true;
+  btn.textContent = "Loading Ad...";
+
+  window.show_12581717().then(async () => {
+    try {
+      const userRef = db.collection("users").doc(currentUserId);
+      const claimRef = db.collection("ad_claims").doc(`${currentUserId}_${Date.now()}`);
+
+      await db.runTransaction(async transaction => {
+        transaction.set(claimRef, {
+          userId: currentUserId,
+          reward: WATCH_AD_REWARD,
+          watchedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        transaction.update(userRef, {
+          coins: firebase.firestore.FieldValue.increment(WATCH_AD_REWARD)
+        });
+      });
+
+      toast(`₹${WATCH_AD_REWARD.toFixed(2)} added to your wallet!`,"success");
+
+    } catch(err) {
+      console.error(err);
+      toast("Reward failed to save","error");
+    } finally {
+      isWatchingAd = false;
+      btn.disabled = false;
+      btn.textContent = "▶ Watch Ad & Earn ₹0.50";
+    }
+  }).catch(e => {
+    console.warn("Ad error:", e);
+    toast("Complete the ad to get reward","error");
+    isWatchingAd = false;
+    btn.disabled = false;
+    btn.textContent = "▶ Watch Ad & Earn ₹0.50";
+  });
+}
+
+
+/* ==================================================
+   10. ANNOUNCEMENTS
+================================================== */
+
+function renderAnnouncement() {
+  const unsub = db.collection("announcements")
+    .orderBy("createdAt","desc")
+    .limit(1)
+    .onSnapshot(snapshot => {
+
+      if (snapshot.empty) {
+        document.getElementById("announcementTitle").textContent =
+          "📢 Announcements";
+        document.getElementById("announcementBody").textContent =
+          "No announcements available.";
+        return;
+      }
+
+      const data = snapshot.docs[0].data();
+
+      document.getElementById("announcementTitle").textContent =
+        "📢 " + (data.title || "Announcement");
+
+      document.getElementById("announcementBody").textContent =
+        data.body || "";
+
+    },error => {
+      console.error(error);
+      toast("Announcement loading failed","error");
+    });
+
+  unsubscribers.push(unsub);
+}
+
+
+/* ==================================================
+   11. TASK LISTENER
+================================================== */
+
+function listenToTasks() {
+  const unsub = db.collection("tasks")
+    .orderBy("createdAt","desc")
+    .onSnapshot(snapshot => {
+
+      tasksData = snapshot.docs.map(doc => ({
+        id:doc.id,
+        ...doc.data()
+      }));
+
+      renderQuickTasks();
+      renderAllTasks();
+
+    },error => {
+      console.error(error);
+      toast("Could not load tasks","error");
+    });
+
+  unsubscribers.push(unsub);
+}
+
+
+/* ==================================================
+   12. CLAIMED TASK LISTENER
+================================================== */
+
+function listenToClaims() {
+  const unsub = db.collection("user_claims")
+    .where("userId","==",currentUserId)
+    .onSnapshot(snapshot => {
+
+      claimedTasks = new Set(
+        snapshot.docs.map(doc => String(doc.data().taskId))
+      );
+
+      renderQuickTasks();
+      renderAllTasks();
+
+    },error => {
+      console.error(error);
+      toast("Could not load claimed tasks","error");
+    });
+
+  unsubscribers.push(unsub);
+}
+
+
+/* ==================================================
+   13. CHECK CHANNEL MEMBERSHIP (via Render backend)
+================================================== */
+
+async function checkChannelMembership(channelUsername) {
+  try {
+    const response = await fetch(`${RENDER_BACKEND_URL}/api/check-membership`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        userId: currentUserId,
+        channelUsername: channelUsername
+      })
+    });
+
+    const data = await response.json();
+    return data.isMember === true;
+
+  } catch (err) {
+    console.error("Channel check failed:", err);
+    return false;
+  }
+}
+
+
+/* ==================================================
+   14. TASK CARD
+================================================== */
+
+function taskCard(task) {
+  const claimed = claimedTasks.has(String(task.id));
+  const isWatchTask =
+    String(task.type || "").toLowerCase().includes("watch");
+  const isJoinTask =
+    String(task.type || "").toLowerCase().includes("join");
+
+  const reward = isWatchTask ? 50 : Number(task.reward || 0);
+
+  const claimLabel = claimed
+    ? "Already Claimed"
+    : isWatchTask
+      ? "Watch Ad & Claim 50"
+      : isJoinTask
+        ? "Verify & Claim"
+        : "Claim Reward";
+
+  const safeId = escapeAttr(task.id);
+
+  return `
+    <div class="card">
+      <div class="task-name">${escapeHTML(task.name)}</div>
+      <div class="task-type">${escapeHTML(task.type || "Task")}</div>
+      <div class="reward">🪙 ${reward} Coins</div>
+
+      <div class="task-actions">
+        <button class="btn btn-secondary"
+          onclick="openTaskLink(decodeURIComponent('${safeId}'))">
+          Open Task
+        </button>
+
+        <button class="btn ${claimed ? "btn-secondary" : "btn-green"}"
+          ${claimed ? "disabled" : ""}
+          onclick="claimTask(decodeURIComponent('${safeId}'))">
+          ${claimLabel}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+
+/* ==================================================
+   15. OPEN TASK LINK
+================================================== */
+
+function openTaskLink(taskId) {
+  const task = tasksData.find(t => t.id === taskId);
+  if (!task || !task.link) {
+    return toast("Task link unavailable","error");
+  }
+
+  try {
+    const url = new URL(task.link);
+
+    if (!["https:","http:"].includes(url.protocol)) {
+      throw new Error("Invalid URL");
+    }
+
+    if (tg) {
+      tg.openLink(url.href);
+    } else {
+      window.open(url.href,"_blank","noopener");
+    }
+  } catch(e) {
+    toast("Invalid task link","error");
+  }
+}
+
+
+/* ==================================================
+   16. QUICK TASKS
+================================================== */
+
+function renderQuickTasks() {
+  const container = document.getElementById("quickTasks");
+
+  if (!tasksData.length) {
+    container.innerHTML = '<div class="empty">No tasks available.</div>';
+    return;
+  }
+
+  const topTasks = [...tasksData]
+    .sort((a,b) => {
+      const aDate = a.createdAt?.toMillis?.() || 0;
+      const bDate = b.createdAt?.toMillis?.() || 0;
+      return bDate - aDate || Number(b.reward || 0) - Number(a.reward || 0);
+    })
+    .slice(0,3);
+
+  container.innerHTML = topTasks.map(taskCard).join("");
+}
+
+
+/* ==================================================
+   17. ALL TASKS + SEARCH
+================================================== */
+
+function renderAllTasks() {
+  const container = document.getElementById("allTasks");
+  const search = (
+    document.getElementById("taskSearch")?.value || ""
+  ).toLowerCase().trim();
+
+  const filtered = tasksData.filter(task =>
+    String(task.name || "").toLowerCase().includes(search) ||
+    String(task.type || "").toLowerCase().includes(search)
+  );
+
+  if (!filtered.length) {
+    container.innerHTML = '<div class="empty">No matching tasks found.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(taskCard).join("");
+}
+
+
+/* ==================================================
+   18. CLAIM TASK (with channel verification)
+================================================== */
+
+async function claimTask(taskId) {
+  if (isClaiming.has(taskId)) return;
+
+  const task = tasksData.find(t => t.id === taskId);
+  if (!task) return toast("Task not found","error");
+
+  if (claimedTasks.has(String(taskId))) {
+    return toast("You have already claimed this task!","info");
+  }
+
+  isClaiming.add(taskId);
+
+  try {
+    const isWatchTask =
+      String(task.type || "").toLowerCase().includes("watch");
+    const isJoinTask =
+      String(task.type || "").toLowerCase().includes("join");
+
+    if (isWatchTask) {
+      toast("Use the Watch Ad & Earn button on Dashboard.","info");
+      return;
+    }
+
+    if (isJoinTask) {
+      const channelLink = task.link || "";
+      const usernameMatch = channelLink.match(/t\.me\/([a-zA-Z0-9_]+)/);
+      const channelUsername = usernameMatch ? usernameMatch[1] : null;
+
+      if (!channelUsername) {
+        throw new Error("Invalid channel link in task");
+      }
+
+      toast("Checking channel membership...","info");
+
+      const isMember = await checkChannelMembership(channelUsername);
+
+      if (!isMember) {
+        toast("Please join the channel first!","error");
+        return;
+      }
+    }
+
+    const reward = Number(task.reward || 0);
+    if (!Number.isFinite(reward) || reward <= 0) {
+      throw new Error("Invalid task reward");
+    }
+
+    const userRef = db.collection("users").doc(currentUserId);
+    const claimRef = db.collection("user_claims")
+      .doc(`${currentUserId}_${taskId}`);
+
+    await db.runTransaction(async transaction => {
+      const claimSnapshot = await transaction.get(claimRef);
+      const userSnapshot = await transaction.get(userRef);
+
+      if (claimSnapshot.exists) {
+        throw new Error("ALREADY_CLAIMED");
+      }
+
+      if (!userSnapshot.exists) {
+        throw new Error("User not found");
+      }
+
+      transaction.set(claimRef,{
+        userId:currentUserId,
+        taskId:taskId,
+        claimedAt:firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      transaction.update(userRef,{
+        coins:firebase.firestore.FieldValue.increment(reward),
+        tasksCompleted:firebase.firestore.FieldValue.increment(1)
+      });
+    });
+
+    toast(`${reward} coins successfully claimed!`,"success");
+
+  } catch(error) {
+    console.error(error);
+
+    if (error.message === "ALREADY_CLAIMED") {
+      toast("You have already claimed this task!","info");
+    } else {
+      toast(error.message || "Task claim failed","error");
+    }
+
+  } finally {
+    isClaiming.delete(taskId);
+  }
+}
+
+
+/* ==================================================
+   19. WITHDRAWAL SUBMISSION (Min ₹30)
+================================================== */
+
+async function submitWithdrawal() {
+  const upi = document.getElementById("upiInput").value.trim();
+  const amount = Number(document.getElementById("amountInput").value);
+  const button = document.getElementById("withdrawBtn");
+
+  if (!/^[\w.\-]{2,256}@[a-zA-Z]{2,64}$/.test(upi)) {
+    return toast("Enter a valid UPI ID","error");
+  }
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return toast("Enter a valid withdrawal amount","error");
+  }
+
+  if (amount < MIN_WITHDRAWAL) {
+    return toast(`Minimum withdrawal is ₹${MIN_WITHDRAWAL}`,"error");
+  }
+
+  if (!currentUserData) {
+    return toast("User information is loading","error");
+  }
+
+  const cost = amount * COINS_PER_RUPEE;
+
+  if (cost > Number(currentUserData.coins || 0)) {
+    return toast("Insufficient coin balance","error");
+  }
+
+  button.disabled = true;
+  button.textContent = "Submitting...";
+
+  try {
+    const userRef = db.collection("users").doc(currentUserId);
+
+    await db.runTransaction(async transaction => {
+      const userSnap = await transaction.get(userRef);
+
+      if (!userSnap.exists) {
+        throw new Error("User not found");
+      }
+
+      const freshCoins = Number(userSnap.data().coins || 0);
+
+      if (cost > freshCoins) {
+        throw new Error("INSUFFICIENT_BALANCE");
+      }
+
+      transaction.update(userRef, {
+        coins: firebase.firestore.FieldValue.increment(-cost),
+        totalWithdrawals: firebase.firestore.FieldValue.increment(amount)
+      });
+
+      const wdRef = db.collection("withdrawals").doc();
+      transaction.set(wdRef, {
+        userId:currentUserId,
+        upi:upi,
+        amount:amount,
+        status:"pending",
+        createdAt:firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    document.getElementById("upiInput").value = "";
+    document.getElementById("amountInput").value = "";
+
+    toast("Withdrawal request submitted!","success");
+
+  } catch(error) {
+    console.error(error);
+
+    if (error.message === "INSUFFICIENT_BALANCE") {
+      toast("Insufficient coin balance","error");
+    } else {
+      toast("Withdrawal request failed","error");
+    }
+
+  } finally {
+    button.disabled = false;
+    button.textContent = "Request Withdrawal";
+  }
+}
+
+
+/* ==================================================
+   20. REALTIME WITHDRAWAL LIST
+================================================== */
+
+function listenToWithdrawals() {
+  const unsub = db.collection("withdrawals")
+    .where("userId","==",currentUserId)
+    .onSnapshot(snapshot => {
+
+      const items = snapshot.docs.map(doc => ({
+        id:doc.id,
+        ...doc.data()
+      }));
+
+      items.sort((a,b) => {
+        const aTime = a.createdAt?.toMillis?.() || 0;
+        const bTime = b.createdAt?.toMillis?.() || 0;
+        return bTime-aTime;
+      });
+
+      renderWithdrawals(items.slice(0,3));
+
+    },error => {
+      console.error(error);
+      toast("Withdrawal history failed to load","error");
+    });
+
+  unsubscribers.push(unsub);
+}
+
+
+function renderWithdrawals(items) {
+  const container = document.getElementById("withdrawalList");
+
+  if (!items.length) {
+    container.innerHTML = '<div class="empty">No withdrawal requests yet.</div>';
+    return;
+  }
+
+  container.innerHTML = items.map(item => {
+    const status = String(item.status || "pending").toLowerCase();
+    const statusColor =
+      status === "approved" ? "var(--secondary)" :
+      status === "rejected" ? "var(--danger)" :
+      "#ffcc70";
+
+    return `
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;gap:10px">
+          <strong>₹${escapeHTML(item.amount)}</strong>
+          <strong style="color:${statusColor}">
+            ${escapeHTML(status.toUpperCase())}
+          </strong>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:9px">
+          UPI: ${escapeHTML(item.upi)}
+        </p>
+        <p style="font-size:11px;color:var(--muted);margin-top:6px">
+          ${escapeHTML(formatDate(item.createdAt))}
+        </p>
+      </div>
+    `;
+  }).join("");
+}
+
+
+/* ==================================================
+   21. PROFILE
+================================================== */
+
+function renderProfile() {
+  if (!currentUserData) return;
+
+  const user = currentUserData;
+
+  document.getElementById("profileName").textContent =
+    user.name || telegramUser.first_name || "User";
+
+  document.getElementById("profileId").textContent =
+    "Telegram ID: " + currentUserId;
+
+  document.getElementById("profilePhoto").src =
+    user.photoURL || telegramUser.photo_url ||
+    "https://placehold.co/100x100?text=User";
+
+  document.getElementById("profileReferredBy").textContent =
+    user.refferBy || "None";
+
+  document.getElementById("profileReferrals").textContent =
+    Number(user.reffer || 0);
+
+  document.getElementById("profileWithdrawals").textContent =
+    Number(user.totalWithdrawals || 0);
+
+  document.getElementById("profileCoins").textContent =
+    Number(user.coins || 0);
+}
+
+
+function refreshProfile() {
+  if (!currentUserId || !db) return;
+  toast("Profile is synced in realtime","success");
+}
+
+
+/* ==================================================
+   22. SWITCH TABS
+================================================== */
+
+function switchTabs(tabId,button) {
+  document.querySelectorAll(".tab-section").forEach(tab => {
+    tab.classList.remove("active");
+  });
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.classList.remove("active");
+  });
+
+  const target = document.getElementById(tabId);
+
+  if (target) target.classList.add("active");
+  if (button) button.classList.add("active");
+
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+
+/* ==================================================
+   23. APPLICATION START
+================================================== */
+
+async function startApp() {
+  if (isInitialized) return;
+
+  if (!initTelegram()) return;
+  if (!initFirebase()) return;
+
+  isInitialized = true;
+
+  try {
+    await createOrFetchUser();
+
+    renderAnnouncement();
+    listenToTasks();
+    listenToClaims();
+    listenToWithdrawals();
+
+  } catch(error) {
+    console.error(error);
+    toast("Application startup failed","error");
+  }
+}
+
+document.addEventListener("DOMContentLoaded",startApp);
+
+</script>
+</body>
+</html>
